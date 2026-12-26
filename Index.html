@@ -1,0 +1,84 @@
+<!DOCTYPE html> <html lang="en"> <head> <meta charset="UTF-8"> <meta name="viewport"
+content="width=device-width, initial-scale=1.0"> <title>You Can - Progress Tracker</title>
+<style> :root { --bg-color: #0f172a; --card-bg: #1e293b; --text-color: #f8fafc; --text-muted:
+#94a3b8; --border-color: #334155; --primary: #38bdf8; --red: #ef4444; --yellow: #f59e0b; --
+green: #22c55e; }
+● { box-sizing: border-box; margin: 0; padding: 0; font-family:
+system-ui, -apple-system, sans-serif; }
+body { background-color: var(--bg-color); color: var(--text-color); min-height: 100vh; display: flex;
+flex-direction: column; align-items: center; padding: 2rem 1rem; } .container { width: 100%; max-
+width: 800px; display: flex; flex-direction: column; gap: 2rem; } header { text-align: center; }
+header h1 { font-size: 2.25rem; font-weight: 800; color: var(--primary); margin-bottom: 0.5rem; }
+header p { color: var(--text-muted); font-size: 1rem; }
+.dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:
+1rem; } .stat-card { background-color: var(--card-bg); border: 1px solid var(--border-color);
+border-radius: 1rem; padding: 1.5rem; display: flex; flex-direction: column; align-items: center;
+text-align: center; gap: 1rem; } .stat-card h3 { font-size: 0.875rem; color: var(--text-muted); text-
+transform: uppercase; letter-spacing: 0.05em; }
+.circular-progress { position: relative; width: 100px; height: 100px; border-radius: 50%; display:
+flex; align-items: center; justify-content: center; background: conic-gradient(var(--primary) 0deg,
+var(--border-color) 0deg); } .circular-progress::before { content: ""; position: absolute; width:
+75px; height: 75px; border-radius: 50%; background-color: var(--card-bg); } .progress-value
+{ position: relative; font-size: 1.25rem; font-weight: 700; }
+.grid-card { background-color: var(--card-bg); border: 1px solid var(--border-color); border-
+radius: 1rem; padding: 1.5rem; } .grid-header { display: flex; justify-content: space-between;
+align-items: center; margin-bottom: 1rem; font-weight: 600; font-size: 1.1rem; } .calendar-grid
+{ display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px; }
+.cell { aspectRatio: 1; background-color: var(--border-color); border-radius: 6px; display: flex;
+align-items: center; justify-content: center; font-size: 0.875rem; font-weight: 600; cursor: pointer;
+transition: transform 0.1s, background-color 0.3s; user-select: none; position:
+relative; } .cell:hover { transform: scale(1.05); } .cell.checked { color: white; }
+@media (max-width: 600px) { .calendar-grid { grid-template-columns: repeat(5, 1fr); } } </style>
+</head> <body> <div class="container"> <header> <h1>You Can</h1> <p>Daily Target: <span
+id="dailyTargetDisplay">50</span> | Completed: <span id="completedCount">0</span> / 100</
+p> </header>
+<div class="dashboard"> <div class="stat-card"> <h3>Completion Rate</h3> <div
+class="circular-progress" id="progressCircle"> <span class="progress-value"
+id="progressPercentage">0%</span> </div> </div> <div class="stat-card"> <h3>Daily Goal
+Progress</h3> <div class="circular-progress" id="goalCircle"> <span class="progress-value"
+id="goalPercentage">0%</span> </div> </div> </div>
+<div class="grid-card"> <div class="grid-header"> <span>Progress Grid (1 - 100)</span> <span
+id="statusText">Get started!</span> </div> <div class="calendar-grid" id="calendarGrid"></div>
+</div> </div>
+<script> const DAILY_TARGET = 50; const TOTAL_CELLS = 100; const gridEl =
+document.getElementById('calendarGrid'); const completedCountEl = document.getElementById('completedCount'); const progressPercentageEl =
+document.getElementById('progressPercentage'); const progressCircleEl =
+document.getElementById('progressCircle'); const goalPercentageEl =
+document.getElementById('goalPercentage'); const goalCircleEl =
+document.getElementById('goalCircle'); const statusTextEl =
+document.getElementById('statusText');
+let checkedState = JSON.parse(localStorage.getItem('youCanCheckedState')) ||
+Array(TOTAL_CELLS).fill(false);
+function getColor(ratio) { if (ratio <= 0.5) { const t = ratio * 2; const r = 239; const g =
+Math.round(68 + t * (174 - 68)); const b = Math.round(68 + t * (11 - 68)); return 'rgb(' + r + ', ' + g
++ ', ' + b + ')'; } else { const t = (ratio - 0.5) * 2; const r = Math.round(245 - t * (245 - 34)); const g
+= Math.round(158 + t * (197 - 158)); const b = Math.round(11 + t * (94 - 11)); return 'rgb(' + r + ', '
++ g + ', ' + b + ')'; } }
+function renderGrid() { gridEl.innerHTML = ''; for (let i = 0; i < TOTAL_CELLS; i++) { const cell =
+document.createElement('div'); cell.classList.add('cell'); if (checkedState[i])
+{ cell.classList.add('checked'); cell.innerHTML = '✓'; } else { cell.innerHTML = i + 1; }
+const ratio = i / (TOTAL_CELLS - 1); cell.style.backgroundColor = checkedState[i] ?
+getColor(ratio) : 'var(--border-color)';
+cell.addEventListener('click', () => { checkedState[i] = !checkedState[i];
+localStorage.setItem('youCanCheckedState', JSON.stringify(checkedState)); updateUI(); });
+gridEl.appendChild(cell); } }
+function updateUI() { const completedCount = checkedState.filter(Boolean).length;
+completedCountEl.textContent = completedCount;
+const totalPercentage = Math.round((completedCount / TOTAL_CELLS) * 100);
+progressPercentageEl.textContent = totalPercentage + '%'; progressCircleEl.style.background =
+'conic-gradient(var(--primary) ' + (totalPercentage * 3.6) + 'deg, var(--border-color) 0deg)';
+const goalRatio = Math.min(completedCount / DAILY_TARGET, 1); const goalPercentage =
+Math.round(goalRatio * 100); goalPercentageEl.textContent = goalPercentage + '%';
+const goalColor = goalRatio < 0.5 ? 'var(--red)' : goalRatio < 1 ? 'var(--yellow)' : 'var(--green)';
+goalCircleEl.style.background = 'conic-gradient(' + goalColor + ' ' + (goalPercentage * 3.6) +
+'deg, var(--border-color) 0deg)';
+if (completedCount >= DAILY_TARGET) { statusTextEl.textContent = '🎉 Daily Target
+Achieved!'; statusTextEl.style.color = 'var(--green)'; } else { statusTextEl.textContent =
+(DAILY_TARGET - completedCount) + ' more to daily target'; statusTextEl.style.color = 'var(--
+text-muted)'; }
+const cells = gridEl.children; for (let i = 0; i < TOTAL_CELLS; i++) { const cell = cells[i]; if
+(checkedState[i]) { cell.classList.add('checked'); cell.innerHTML = '✓'; const ratio = i /
+(TOTAL_CELLS - 1); cell.style.backgroundColor = getColor(ratio); } else
+{ cell.classList.remove('checked'); cell.innerHTML = i + 1; cell.style.backgroundColor = 'var(--
+border-color)'; } } }
+renderGrid(); updateUI(); </script> </body> </html>
